@@ -1,861 +1,590 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Lover's Code — Secret Messages in Morse</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23110810'/><path d='M50 78 C50 78 18 58 18 38 C18 27 26 20 35 20 C41 20 46.5 23.5 50 28 C53.5 23.5 59 20 65 20 C74 20 82 27 82 38 C82 58 50 78 50 78Z' fill='%23c0395e'/></svg>"/>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --rose:#c0395e; --rose-lt:#e8728f; --rose-dk:#7a1f3d;
-      --bg:#110810; --card:#1e0d17; --border:#3d1a2a;
-      --text:#f2dde4; --muted:#7a4f5c; --gold:#d4a066;
-    }
-    body {
-      font-family:'Cormorant Garamond',Georgia,serif;
-      background:var(--bg); color:var(--text);
-      min-height:100vh; display:flex; flex-direction:column;
-      align-items:center; padding:48px 16px 80px; overflow-x:hidden;
-    }
-
-    /* LOGO */
-    .logo-wrap { display:flex; flex-direction:column; align-items:center; margin-bottom:36px; }
-    .logo-svg { width:110px; height:110px; }
-    .logo-ring { animation:ringPulse 3s ease-in-out infinite; transform-origin:55px 55px; }
-    @keyframes ringPulse { 0%,100%{opacity:.15} 50%{opacity:.35} }
-    .logo-heart-g { transform-origin:55px 53px; animation:heartBeat 1.4s ease-in-out infinite; }
-    .logo-heart-g:focus { outline:none; }
-    #logo-heart { outline:none; }
-    #logo-heart:focus { outline:none; }
-    .logo-svg *:focus { outline:none; }
-    @keyframes heartBeat { 0%,100%{transform:scale(1)} 14%{transform:scale(1.13)} 28%{transform:scale(1)} 42%{transform:scale(1.07)} 56%{transform:scale(1)} }
-    .orbit-dot { transform-origin:55px 55px; animation:orbit 8s linear infinite; }
-    .orbit-dot:nth-child(2){animation-delay:-2.67s}
-    .orbit-dot:nth-child(3){animation-delay:-5.33s}
-    @keyframes orbit { from{transform:rotate(0deg) translateX(40px) rotate(0deg)} to{transform:rotate(360deg) translateX(40px) rotate(-360deg)} }
-    .dash-arc { stroke-dasharray:18 60; animation:spinArc 6s linear infinite; transform-origin:55px 55px; }
-    .dash-arc.rev{animation-direction:reverse;animation-duration:9s}
-    @keyframes spinArc { to{stroke-dashoffset:-78} }
-    .ekg-path { stroke-dasharray:200; stroke-dashoffset:200; animation:drawEkg 2.8s ease-in-out infinite; }
-    @keyframes drawEkg { 0%{stroke-dashoffset:200;opacity:0} 20%{opacity:1} 60%{stroke-dashoffset:0;opacity:1} 80%{stroke-dashoffset:0;opacity:.6} 100%{stroke-dashoffset:-200;opacity:0} }
-    .logo-title { font-family:'Playfair Display',serif; font-size:2rem; font-weight:400; font-style:italic; color:var(--text); letter-spacing:3px; margin-top:-4px; }
-    .logo-title span{color:var(--rose-lt)}
-    .logo-tagline { font-family:'DM Mono',monospace; font-size:.6rem; color:var(--muted); letter-spacing:4px; text-transform:uppercase; margin-top:6px; }
-
-    /* CARD */
-    .card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:28px; width:100%; max-width:680px; margin-bottom:18px; }
-    .tabs { display:flex; gap:10px; margin-bottom:24px; }
-    .tab { flex:1; padding:10px; border-radius:50px; border:1px solid var(--border); background:transparent; color:var(--muted); font-family:'Cormorant Garamond',serif; font-size:14px; font-style:italic; cursor:pointer; transition:all .2s; }
-    .tab.active{background:var(--rose);border-color:var(--rose);color:#fff}
-    .tab:hover:not(.active){border-color:var(--rose);color:var(--text)}
-    label { display:block; font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:2.5px; margin-bottom:10px; }
-    textarea { width:100%; border-radius:12px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:16px; padding:14px 16px; font-family:'Cormorant Garamond',serif; line-height:1.8; resize:vertical; outline:none; transition:border-color .2s; }
-    textarea:focus{border-color:var(--rose)}
-    .output-box { width:100%; border-radius:12px; border:1px solid var(--border); background:var(--bg); padding:14px 16px; min-height:80px; max-height:200px; overflow-y:auto; font-family:'DM Mono',monospace; font-size:13px; color:var(--rose-lt); word-break:break-all; white-space:pre-wrap; line-height:2; margin-top:16px; }
-    .output-box::-webkit-scrollbar { width:6px; }
-    .output-box::-webkit-scrollbar-track { background:transparent; }
-    .output-box::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
-    .output-box::-webkit-scrollbar-thumb:hover { background:var(--rose); }
-    .decoded-box { border:1px solid var(--border); border-radius:12px; padding:14px 16px; min-height:80px; max-height:200px; overflow-y:auto; font-family:'Cormorant Garamond',serif; font-style:italic; font-size:18px; color:var(--text); background:var(--bg); margin-top:16px; display:block; letter-spacing:1px; word-break:break-word; line-height:1.8; }
-    .decoded-box::-webkit-scrollbar { width:6px; }
-    .decoded-box::-webkit-scrollbar-track { background:transparent; }
-    .decoded-box::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
-    .decoded-box::-webkit-scrollbar-thumb:hover { background:var(--rose); }
-
-    /* EMOJI PICKER */
-    .emoji-section { margin-top:18px; }
-    .emoji-section-title { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:2px; margin-bottom:8px; }
-    .emoji-tabs { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
-    .emoji-cat-btn { padding:4px 12px; border-radius:50px; border:1px solid var(--border); background:transparent; color:var(--muted); font-size:11px; font-family:'DM Mono',monospace; cursor:pointer; transition:all .2s; }
-    .emoji-cat-btn.active{background:var(--rose-dk);border-color:var(--rose);color:var(--rose-lt)}
-    .emoji-cat-btn:hover:not(.active){border-color:var(--rose);color:var(--text)}
-    .emoji-grid { display:flex; flex-wrap:wrap; gap:6px; }
-    .emoji-btn { width:38px; height:38px; border-radius:10px; border:1px solid var(--border); background:var(--bg); cursor:pointer; font-size:18px; display:flex; align-items:center; justify-content:center; transition:all .2s; position:relative; }
-    .emoji-btn:hover { border-color:var(--rose); background:#2a0f1a; transform:scale(1.15); }
-    .emoji-btn:hover .emoji-tooltip { display:block; }
-    .emoji-tooltip { display:none; position:absolute; bottom:44px; left:50%; transform:translateX(-50%); background:#2a0f1a; border:1px solid var(--border); border-radius:8px; padding:4px 8px; font-family:'DM Mono',monospace; font-size:9px; color:var(--rose-lt); white-space:nowrap; z-index:10; letter-spacing:1px; }
-
-    /* EMOJI LEGEND in output */
-    .emoji-legend { margin-top:10px; font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); line-height:2; }
-    .emoji-legend span { color:var(--rose-lt); }
-
-    .phrases-grid { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-    .phrase-btn { padding:6px 14px; border-radius:50px; border:1px solid var(--border); background:transparent; color:var(--rose-lt); font-family:'Cormorant Garamond',serif; font-size:13px; font-style:italic; cursor:pointer; transition:all .2s; }
-    .phrase-btn:hover{background:var(--rose);border-color:var(--rose);color:#fff}
-    .btn-row { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
-    .btn { padding:9px 22px; border-radius:50px; border:1px solid var(--border); background:transparent; color:var(--muted); font-family:'DM Mono',monospace; font-size:11px; letter-spacing:1px; cursor:pointer; transition:all .2s; }
-    .btn:hover{background:#2e1020;color:var(--text);border-color:var(--rose)}
-    .btn.primary{background:var(--rose);border-color:var(--rose);color:#fff}
-    .btn.primary:hover{background:var(--rose-dk)}
-    .error{color:#e07090;font-size:11px;font-family:'DM Mono',monospace;margin-top:6px;min-height:16px}
-    .hint{font-family:'DM Mono',monospace;font-size:10px;color:#4a2535;margin-top:8px;letter-spacing:.5px}
-
-    /* NOTICE BADGE */
-    .emoji-notice { display:inline-flex; align-items:center; gap:6px; background:#2a0f1a; border:1px solid var(--border); border-radius:8px; padding:6px 12px; font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); margin-top:10px; letter-spacing:1px; }
-    .emoji-notice .dot { width:6px; height:6px; border-radius:50%; background:var(--rose); display:inline-block; }
-
-    /* FAVOURITES & HISTORY */
-    .feature-card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:28px; width:100%; max-width:680px; margin-bottom:18px; }
-    .feature-title { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:2.5px; margin-bottom:14px; }
-    .fav-item, .hist-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg); margin-bottom:8px; }
-    .fav-item-text, .hist-item-text { flex:1; font-family:'DM Mono',monospace; font-size:11px; color:var(--rose-lt); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .fav-item-label { font-family:'Cormorant Garamond',serif; font-size:13px; font-style:italic; color:var(--text); margin-bottom:2px; }
-    .fav-del, .hist-use { padding:4px 10px; border-radius:50px; border:1px solid var(--border); background:transparent; color:var(--muted); font-family:'DM Mono',monospace; font-size:10px; cursor:pointer; transition:all .2s; }
-    .fav-del:hover { border-color:#e07090; color:#e07090; }
-    .hist-use:hover { border-color:var(--rose); color:var(--text); }
-    .empty-msg { font-family:'DM Mono',monospace; font-size:10px; color:#3a1a25; text-align:center; padding:16px; }
-
-    /* PASSWORD MODAL */
-    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:100; align-items:center; justify-content:center; }
-    .modal-overlay.show { display:flex; }
-    .modal { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:28px; width:90%; max-width:380px; }
-    .modal-title { font-family:'Playfair Display',serif; font-style:italic; font-size:1.3rem; color:var(--text); margin-bottom:6px; }
-    .modal-sub { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:1px; margin-bottom:18px; }
-    .modal input { width:100%; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:16px; padding:12px 14px; font-family:'DM Mono',monospace; outline:none; transition:border-color .2s; margin-bottom:12px; letter-spacing:3px; }
-    .modal input:focus { border-color:var(--rose); }
-    .modal-btns { display:flex; gap:10px; }
-    .modal-error { font-family:'DM Mono',monospace; font-size:10px; color:#e07090; min-height:16px; margin-bottom:8px; }
-
-    /* INSTAGRAM BTN */
-    .btn.instagram { background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); border-color:#dc2743; color:#fff; }
-    .btn.instagram:hover { opacity:0.85; }
-
-    /* DARK / LIGHT MODE */
-    body.light-mode {
-      --bg:#fdf0f3; --card:#fff0f4; --border:#f0c0cc;
-      --text:#3a1020; --muted:#a06070; --gold:#b07040;
-    }
-    body.light-mode textarea, body.light-mode .output-box, body.light-mode .decoded-box,
-    body.light-mode .fav-item, body.light-mode .hist-item { background:#fff8fa; }
-    body.light-mode .modal { background:#fff0f4; }
-    .mode-toggle { position:fixed; top:16px; right:16px; z-index:50; width:38px; height:38px; border-radius:50%; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .2s; }
-    .mode-toggle:hover { border-color:var(--rose); transform:scale(1.1); }
-
-    /* CONFETTI */
-    .confetti-piece { position:fixed; width:8px; height:8px; border-radius:2px; pointer-events:none; z-index:999; animation:confettiFall linear forwards; }
-    @keyframes confettiFall { 0%{transform:translateY(-10px) rotate(0deg);opacity:1} 100%{transform:translateY(100vh) rotate(720deg);opacity:0} }
-
-    /* RANDOM PHRASE */
-    .phrase-random-btn { padding:6px 14px; border-radius:50px; border:1px solid var(--rose); background:transparent; color:var(--rose-lt); font-family:'DM Mono',monospace; font-size:11px; cursor:pointer; transition:all .2s; letter-spacing:1px; }
-    .phrase-random-btn:hover { background:var(--rose); color:#fff; }
-
-    /* REF */
-    details summary { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:3px; text-transform:uppercase; cursor:pointer; list-style:none; user-select:none; }
-    details summary::-webkit-details-marker{display:none}
-    details[open] summary{color:var(--rose-lt)}
-    .ref-sub{font-family:'DM Mono',monospace;font-size:10px;color:#4a2535;letter-spacing:2px;text-transform:uppercase;margin:14px 0 8px}
-    .ref-grid{display:flex;flex-wrap:wrap;gap:6px}
-    .ref-pill{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:4px 9px;font-size:11px;display:flex;gap:8px;font-family:'DM Mono',monospace}
-    .ref-pill .ch{color:var(--text);font-weight:400}
-    .ref-pill .mc{color:var(--rose)}
-    footer{margin-top:48px;font-family:'DM Mono',monospace;font-size:10px;color:#3a1a25;letter-spacing:3px;text-align:center}
-  </style>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Chatgram</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#000;font-family:-apple-system,'Helvetica Neue',sans-serif;color:#fff;overflow:hidden;height:100vh}
+::-webkit-scrollbar{width:0}
+input,textarea{font-family:-apple-system,'Helvetica Neue',sans-serif}
+input::placeholder,textarea::placeholder{color:#555}
+@keyframes popIn{from{opacity:0;transform:scale(0.85)}to{opacity:1;transform:scale(1)}}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes heartPop{0%{transform:scale(1)}50%{transform:scale(1.6)}100%{transform:scale(1)}}
+.msg-anim{animation:popIn 0.18s ease}
+.fade-in{animation:fadeIn 0.22s ease}
+.slide-up{animation:slideUp 0.25s ease}
+.heart-pop{animation:heartPop 0.3s ease}
+</style>
 </head>
 <body>
+<div id="root"></div>
+<script type="text/babel">
 
-  <!-- DARK/LIGHT TOGGLE -->
-  <button class="mode-toggle" onclick="toggleMode()" id="mode-btn" title="Toggle light/dark mode">🌙</button>
+const SUPABASE_URL = "https://tmxwfppwabhcqvuccovx.supabase.co";
+const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRteHdmcHB3YWJoY3F2dWNjb3Z4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3NTc5NjQsImV4cCI6MjA5MjMzMzk2NH0.N5tbcGIpR01ebJiB7DHs50DOhN8pqePKJ7ho7nLmtKA";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
-  <!-- LOGO -->
-  <div class="logo-wrap">
-    <svg class="logo-svg" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="rg" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#c0395e" stop-opacity="0.25"/>
-          <stop offset="100%" stop-color="#c0395e" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <circle cx="55" cy="55" r="52" fill="url(#rg)"/>
-      <circle class="dash-arc" cx="55" cy="55" r="48" fill="none" stroke="#c0395e" stroke-width="1.2" opacity="0.35"/>
-      <circle class="dash-arc rev" cx="55" cy="55" r="42" fill="none" stroke="#7a1f3d" stroke-width="0.8" stroke-dasharray="6 14" opacity="0.45"/>
-      <circle class="logo-ring" cx="55" cy="55" r="50" fill="none" stroke="#c0395e" stroke-width="0.6" opacity="0.2"/>
-      <g class="orbit-dot"><circle cx="55" cy="55" r="3.5" fill="#c0395e" opacity="0.9"/></g>
-      <g class="orbit-dot"><circle cx="55" cy="55" r="2.5" fill="#e8728f" opacity="0.7"/></g>
-      <g class="orbit-dot"><rect x="51.5" y="53" width="7" height="3.5" rx="1.75" fill="#d4a066" opacity="0.75"/></g>
-      <polyline class="ekg-path" points="8,55 20,55 24,43 28,67 33,37 37,73 41,55 52,55 56,46 60,55 71,55 75,67 79,43 83,67 88,55 102,55" fill="none" stroke="#c0395e" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
-      <g class="logo-heart-g" id="logo-heart" style="cursor:pointer;" onclick="cycleHeartColor()">
-        <path id="heart-path" d="M55 73 C55 73 29 57 29 41 C29 32 36 26 43 26 C48 26 52.5 29 55 33 C57.5 29 62 26 67 26 C74 26 81 32 81 41 C81 57 55 73 55 73Z" fill="#c0395e"/>
-        <ellipse cx="46" cy="35" rx="5" ry="3.5" fill="#fff" opacity="0.18" transform="rotate(-30 46 35)"/>
-      </g>
-      <circle cx="47" cy="47" r="2.2" fill="#fff" opacity="0.55"/>
-      <circle cx="55" cy="51" r="2.2" fill="#fff" opacity="0.55"/>
-      <circle cx="63" cy="47" r="2.2" fill="#fff" opacity="0.55"/>
-    </svg>
-    <div class="logo-title">Lover's <span>Code</span></div>
-    <div class="logo-tagline">· · · — — — · · ·</div>
+const hashPw = async(pw) => {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw+"cg_salt_2024"));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+};
+
+const AVATARS = ["😊","🌸","🏔️","🍜","🌙","🎨","🦁","🐼","🦊","🐸","🌺","⚡","🔥","💎","🎭","🦋","👑","🌈","🎯","🦄"];
+const COLORS  = ["#60a5fa","#f472b6","#fb923c","#34d399","#a78bfa","#fbbf24","#f87171","#38bdf8","#e879f9","#4ade80"];
+const REACTIONS = ["❤️","😂","😮","😢","😡","👍","🔥","👏"];
+const WALLPAPERS = ["#000000","#0d1117","#1a0a2e","#0a1a2e","#1a1a0a","#2a0a0a"];
+
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ── Components ────────────────────────────────────────────────────────────────
+const Spinner = () => <div style={{width:20,height:20,border:"2px solid #333",borderTop:"2px solid #fff",borderRadius:"50%",animation:"spin 0.7s linear infinite"}}/>;
+
+const Avatar = ({ user, size=40, ring=false, online=false }) => (
+  <div style={{position:"relative",flexShrink:0}}>
+    {ring && <div style={{position:"absolute",inset:-2,borderRadius:"50%",background:"linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)",zIndex:0}}/>}
+    <div style={{width:size,height:size,borderRadius:"50%",background:`linear-gradient(135deg,${user?.color||"#60a5fa"}44,${user?.color||"#60a5fa"})`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:size*0.42,position:"relative",zIndex:1,border:ring?"2px solid #000":"none"}}>{user?.avatar||"😊"}</div>
+    {online && <div style={{position:"absolute",bottom:ring?3:1,right:ring?3:1,width:size*0.28,height:size*0.28,borderRadius:"50%",background:"#22c55e",border:"2px solid #000",zIndex:2}}/>}
   </div>
+);
 
-  <!-- TRANSLATOR -->
-  <div class="card">
-    <div class="tabs">
-      <button class="tab active" id="tab1" onclick="setMode('text')">Write a message</button>
-      <button class="tab" id="tab2" onclick="setMode('morse')">Decode a message</button>
-    </div>
-
-    <!-- TEXT → MORSE -->
-    <div id="panel-text">
-      <label>Your message</label>
-      <textarea id="text-input" rows="3" placeholder="Type or tap an emoji below..." oninput="translateText()"></textarea>
-      <div class="error" id="text-error"></div>
-
-      <!-- EMOJI PICKER -->
-      <div class="emoji-section">
-        <div class="emoji-section-title">Tap an emoji to add it</div>
-        <div class="emoji-tabs">
-          <button class="emoji-cat-btn active" onclick="showCat('love',this)">Love</button>
-          <button class="emoji-cat-btn" onclick="showCat('feelings',this)">Feelings</button>
-          <button class="emoji-cat-btn" onclick="showCat('nature',this)">Nature</button>
-          <button class="emoji-cat-btn" onclick="showCat('fun',this)">Fun</button>
-        </div>
-        <div class="emoji-grid" id="emoji-grid"></div>
-
-      </div>
-
-      <!-- QUICK PHRASES -->
-      <div style="margin-top:18px;">
-        <label>Quick phrases</label>
-        <div class="phrases-grid">
-          <button class="phrase-btn" onclick="setPhrase('I love you')">I love you</button>
-          <button class="phrase-btn" onclick="setPhrase('Be mine')">Be mine</button>
-          <button class="phrase-btn" onclick="setPhrase('Forever yours')">Forever yours</button>
-          <button class="phrase-btn" onclick="setPhrase('Kiss me')">Kiss me</button>
-          <button class="phrase-btn" onclick="setPhrase('My darling')">My darling</button>
-          <button class="phrase-btn" onclick="setPhrase('I miss you')">I miss you</button>
-        </div>
-        <div style="margin-top:10px;">
-          <button class="phrase-random-btn" onclick="randomPhrase()">✨ Random romantic phrase</button>
-        </div>
-      </div>
-
-      <label style="margin-top:20px;">Morse code — send this</label>
-      <div class="output-box" id="morse-output">—</div>
-      <div class="emoji-legend" id="emoji-legend"></div>
-
-      <div class="btn-row">
-        <button class="btn primary" onclick="copyText('morse-output')">Copy code</button>
-        <button class="btn" onclick="playMorse()">▶ Play</button>
-        <button class="btn" onclick="saveFavourite()">♡ Save</button>
-        <button class="btn instagram" onclick="shareInstagram()">Instagram</button>
-        <button class="btn" onclick="clearPanel()">Clear</button>
-      </div>
-    </div>
-
-    <!-- MORSE → TEXT -->
-    <div id="panel-morse" style="display:none;">
-      <label>Paste morse code received</label>
-      <textarea id="morse-input" rows="3" placeholder="... --- ..." oninput="translateMorse()"></textarea>
-      <p class="hint">space between letters · / between words</p>
-      <div class="error" id="morse-error"></div>
-      <label style="margin-top:20px;">Hidden message</label>
-      <div class="decoded-box" id="text-output">—</div>
-      <div class="btn-row">
-        <button class="btn primary" onclick="copyText('text-output')">Copy message</button>
-        <button class="btn" onclick="openLockModal()">🔒 Lock</button>
-        <button class="btn" onclick="clearMorsePanel()">Clear</button>
-      </div>
+const Modal = ({ children, onClose }) => (
+  <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.8)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:1000,backdropFilter:"blur(4px)"}}>
+    <div onClick={e=>e.stopPropagation()} className="slide-up" style={{background:"#111",borderRadius:"20px 20px 0 0",padding:24,width:"100%",maxWidth:430,paddingBottom:40}}>
+      {children}
     </div>
   </div>
+);
 
-  <!-- REFERENCE -->
-  <div class="card">
-    <details>
-      <summary>Morse reference chart</summary>
-      <div class="ref-sub">Letters</div>
-      <div class="ref-grid" id="letter-grid"></div>
-      <div class="ref-sub">Numbers</div>
-      <div class="ref-grid" id="number-grid"></div>
-    </details>
-  </div>
+// ── Main App ──────────────────────────────────────────────────────────────────
+function App() {
+  const [profile, setProfile] = useState(()=>{ try{return JSON.parse(localStorage.getItem("cg_profile"));}catch{return null;} });
+  const [profiles, setProfiles] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [activeUser, setActiveUser] = useState(null);
+  const [input, setInput] = useState("");
+  const [authMode, setAuthMode] = useState("login");
+  const [form, setForm] = useState({username:"",password:"",avatar:"😊",error:"",loading:false});
+  const [onlineIds, setOnlineIds] = useState(new Set());
+  const [typingIds, setTypingIds] = useState(new Set());
+  const [screen, setScreen] = useState("chats"); // chats | search | profile
+  const [searchQuery, setSearchQuery] = useState("");
+  const [replyTo, setReplyTo] = useState(null);
+  const [editMsg, setEditMsg] = useState(null);
+  const [msgMenu, setMsgMenu] = useState(null); // {msg, x, y}
+  const [reactionPicker, setReactionPicker] = useState(null);
+  const [wallpaper, setWallpaper] = useState(()=>localStorage.getItem("cg_wallpaper")||"#000000");
+  const [darkMode, setDarkMode] = useState(()=>localStorage.getItem("cg_dark")!=="false");
+  const [showProfile, setShowProfile] = useState(false);
+  const [editProfile, setEditProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({username:"",bio:"",avatar:"😊",password:"",newPassword:""});
+  const [showWallpaperPicker, setShowWallpaperPicker] = useState(false);
+  const [notification, setNotification] = useState(null);
+  const [blockedIds, setBlockedIds] = useState(()=>{ try{return JSON.parse(localStorage.getItem("cg_blocked"))||[];}catch{return[];} });
+  const [hideOnline, setHideOnline] = useState(()=>localStorage.getItem("cg_hide_online")==="true");
+  const [hideRead, setHideRead] = useState(()=>localStorage.getItem("cg_hide_read")==="true");
+  const typingTimer = useRef(null);
+  const bottomRef = useRef(null);
+  const channelRef = useRef(null);
+  const inputRef = useRef(null);
 
-  <footer>made with ❤️ &nbsp;·&nbsp; share with someone special</footer>
+  const bg = darkMode ? "#000" : "#f0f0f5";
+  const cardBg = darkMode ? "#111" : "#fff";
+  const border = darkMode ? "#1a1a1a" : "#e0e0e0";
+  const textColor = darkMode ? "#fff" : "#111";
+  const subColor = darkMode ? "#555" : "#999";
 
-  <!-- FAVOURITES CARD -->
-  <div class="feature-card" style="margin-top:0;">
-    <div class="feature-title">♡ Saved Favourites</div>
-    <div id="fav-list"><div class="empty-msg">No favourites yet — save a message above!</div></div>
-  </div>
+  const showNotif = (msg) => { setNotification(msg); setTimeout(()=>setNotification(null),2500); };
 
-  <!-- HISTORY CARD -->
-  <div class="feature-card">
-    <div class="feature-title">🕐 Message History</div>
-    <div id="hist-list"><div class="empty-msg">No history yet — translate a message above!</div></div>
-    <div class="btn-row" style="margin-top:10px;">
-      <button class="btn" onclick="clearHistory()">Clear history</button>
-    </div>
-  </div>
+  // Load data
+  useEffect(()=>{
+    if(!profile) return;
+    sb.from("profiles").select("*").then(({data})=>{ if(data) setProfiles(data); });
+    sb.from("messages").select("*").or(`from_id.eq.${profile.id},to_id.eq.${profile.id}`).order("created_at",{ascending:true}).then(({data})=>{ if(data) setMessages(data); });
+  },[profile]);
 
-  <!-- PASSWORD MODAL -->
-  <div class="modal-overlay" id="lock-modal">
-    <div class="modal">
-      <div class="modal-title">🔒 Lock Message</div>
-      <div class="modal-sub" id="lock-modal-sub">Set a password to lock this message</div>
-      <div style="position:relative;">
-        <input type="password" id="lock-password" placeholder="Enter password..." style="padding-right:44px;"/>
-        <button onclick="togglePw('lock-password',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:18px;color:var(--muted);padding:0;margin-bottom:12px;">👁</button>
-      </div>
-      <div class="modal-error" id="lock-error"></div>
-      <div class="modal-btns">
-        <button class="btn primary" id="lock-confirm-btn" onclick="confirmLock()">Lock it</button>
-        <button class="btn" onclick="closeLockModal()">Cancel</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- UNLOCK MODAL -->
-  <div class="modal-overlay" id="unlock-modal">
-    <div class="modal">
-      <div class="modal-title">🔓 Unlock Message</div>
-      <div class="modal-sub">Enter the password to reveal the message</div>
-      <div style="position:relative;">
-        <input type="password" id="unlock-password" placeholder="Enter password..." style="padding-right:44px;"/>
-        <button onclick="togglePw('unlock-password',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:18px;color:var(--muted);padding:0;margin-bottom:12px;">👁</button>
-      </div>
-      <div class="modal-error" id="unlock-error"></div>
-      <div class="modal-btns">
-        <button class="btn primary" onclick="confirmUnlock()">Unlock</button>
-        <button class="btn" onclick="closeUnlockModal()">Cancel</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const MORSE={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..',0:'-----',1:'.----',2:'..---',3:'...--',4:'....-',5:'.....',6:'-....',7:'--...',8:'---..',9:'----.','.':'.-.-.-',',':'--..--','?':'..--..','!':'-.-.--',"'":'.----.','-':'-....-'};
-    const REV={};Object.entries(MORSE).forEach(([k,v])=>REV[v]=k);
-
-    // Full page themes triggered by heart tap
-    const THEMES = [
-      { name:'rose',    rose:'#c0395e', roseLt:'#e8728f', roseDk:'#7a1f3d', bg:'#110810', card:'#1e0d17', border:'#3d1a2a', text:'#f2dde4', muted:'#7a4f5c', heart:'#c0395e' },
-      { name:'purple',  rose:'#9333ea', roseLt:'#c084fc', roseDk:'#6b21a8', bg:'#0e0a1a', card:'#1a1028', border:'#3b2060', text:'#ede0ff', muted:'#7e5fa0', heart:'#a855f7' },
-      { name:'blue',    rose:'#2563eb', roseLt:'#60a5fa', roseDk:'#1e3a8a', bg:'#080e1a', card:'#0f1828', border:'#1e3a6a', text:'#dbeafe', muted:'#4a6fa0', heart:'#3b82f6' },
-      { name:'green',   rose:'#059669', roseLt:'#34d399', roseDk:'#065f46', bg:'#061210', card:'#0d1f1a', border:'#134e3a', text:'#d1fae5', muted:'#3a7060', heart:'#10b981' },
-      { name:'amber',   rose:'#d97706', roseLt:'#fbbf24', roseDk:'#92400e', bg:'#130e04', card:'#1f1608', border:'#4a300a', text:'#fef3c7', muted:'#7a5a20', heart:'#f59e0b' },
-      { name:'red',     rose:'#dc2626', roseLt:'#f87171', roseDk:'#991b1b', bg:'#130808', card:'#1f0e0e', border:'#4a1a1a', text:'#fee2e2', muted:'#7a3a3a', heart:'#ef4444' },
-      { name:'pink',    rose:'#db2777', roseLt:'#f472b6', roseDk:'#9d174d', bg:'#130810', card:'#1f0d18', border:'#4a1a30', text:'#fce7f3', muted:'#7a3a5a', heart:'#ec4899' },
-      { name:'teal',    rose:'#0891b2', roseLt:'#22d3ee', roseDk:'#164e63', bg:'#050f14', card:'#0a1a20', border:'#0e3a4a', text:'#cffafe', muted:'#2a6070', heart:'#06b6d4' },
-    ];
-    let themeIndex = 0;
-    function cycleHeartColor() {
-      themeIndex = (themeIndex + 1) % THEMES.length;
-      const t = THEMES[themeIndex];
-      const r = document.documentElement.style;
-      r.setProperty('--rose',    t.rose);
-      r.setProperty('--rose-lt', t.roseLt);
-      r.setProperty('--rose-dk', t.roseDk);
-      r.setProperty('--bg',      t.bg);
-      r.setProperty('--card',    t.card);
-      r.setProperty('--border',  t.border);
-      r.setProperty('--text',    t.text);
-      r.setProperty('--muted',   t.muted);
-      document.getElementById('heart-path').setAttribute('fill', t.heart);
-      // Update favicon color to match new theme
-      const faviconSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='${t.bg}'/><path d='M50 78 C50 78 18 58 18 38 C18 27 26 20 35 20 C41 20 46.5 23.5 50 28 C53.5 23.5 59 20 65 20 C74 20 82 27 82 38 C82 58 50 78 50 78Z' fill='${t.heart}'/></svg>`;
-      const favicon = document.querySelector("link[rel='icon']");
-      favicon.href = 'data:image/svg+xml,' + encodeURIComponent(faviconSvg);
-      // Satisfying bounce
-      const heart = document.getElementById('logo-heart');
-      heart.style.transition = 'transform .15s ease';
-      heart.style.transform = 'scale(1.25)';
-      setTimeout(() => { heart.style.transform = 'scale(1)'; }, 150);
-    }
-
-    // Emoji → word mapping
-    const EMOJI_MAP = {
-      '❤️':'HEART','💕':'LOVE','💋':'KISS','💌':'MESSAGE','💑':'TOGETHER',
-      '💍':'RING','🌹':'ROSE','💐':'FLOWERS','🥰':'ADORE','😍':'SMITTEN',
-      '😘':'KISSES','💏':'COUPLE','🫀':'HEARTBEAT','💞':'HEARTS','🌸':'BLOSSOM',
-      '😊':'SMILE','😢':'TEARS','🥹':'TOUCHED','😭':'CRYING','🥺':'PLEASE',
-      '😏':'FLIRT','😇':'ANGEL','🤩':'AMAZED','😌':'CALM','🤗':'HUG',
-      '🌙':'MOON','⭐':'STAR','🌟':'SHINE','🌺':'FLOWER','🦋':'BUTTERFLY',
-      '🌈':'RAINBOW','🌊':'WAVE','🍃':'LEAF','🌷':'TULIP','☀️':'SUN',
-      '🎵':'MUSIC','🎶':'MELODY','✨':'MAGIC','🎁':'GIFT','💫':'SPARKLE',
-      '🍷':'WINE','🕯️':'CANDLE','🧸':'BEAR','🎀':'RIBBON','🫶':'CARE',
-    };
-
-    const EMOJI_CATS = {
-      love:   ['❤️','💕','💋','💌','💑','💍','🌹','💐','🥰','😍','😘','💏','🫀','💞','🌸'],
-      feelings:['😊','😢','🥹','😭','🥺','😏','😇','🤩','😌','🤗','🫶'],
-      nature: ['🌙','⭐','🌟','🌺','🦋','🌈','🌊','🍃','🌷','☀️'],
-      fun:    ['🎵','🎶','✨','🎁','💫','🍷','🕯️','🧸','🎀'],
-    };
-
-    let currentCat = 'love';
-
-    function showCat(cat, btn) {
-      currentCat = cat;
-      document.querySelectorAll('.emoji-cat-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderEmojiGrid();
-    }
-
-    function renderEmojiGrid() {
-      const grid = document.getElementById('emoji-grid');
-      grid.innerHTML = '';
-      (EMOJI_CATS[currentCat] || []).forEach(em => {
-        const word = EMOJI_MAP[em] || em;
-        const btn = document.createElement('button');
-        btn.className = 'emoji-btn';
-        btn.innerHTML = `${em}<span class="emoji-tooltip">${word}</span>`;
-        btn.onclick = () => insertEmoji(em);
-        grid.appendChild(btn);
-      });
-    }
-
-    function insertEmoji(em) {
-      const ta = document.getElementById('text-input');
-      const pos = ta.selectionStart;
-      const val = ta.value;
-      const newVal = val.slice(0, pos) + em + val.slice(pos);
-      ta.value = newVal;
-      // Use spread to correctly count Unicode code points (emoji can be >1 JS char)
-      const newPos = pos + [...em].reduce((n, c) => n + c.length, 0);
-      ta.selectionStart = ta.selectionEnd = newPos;
-      ta.focus();
-      translateText();
-    }
-
-    function setMode(m) {
-      document.getElementById('tab1').className='tab'+(m==='text'?' active':'');
-      document.getElementById('tab2').className='tab'+(m==='morse'?' active':'');
-      document.getElementById('panel-text').style.display=m==='text'?'':'none';
-      document.getElementById('panel-morse').style.display=m==='morse'?'':'none';
-    }
-
-    function setPhrase(p){document.getElementById('text-input').value=p;translateText();}
-
-    // Split text into segments: regular chars and emojis
-    function tokenize(text) {
-      const tokens = [];
-      const emojiRe = /\p{Emoji_Presentation}|\p{Emoji}\uFE0F/gu;
-      let last = 0, m;
-      while ((m = emojiRe.exec(text)) !== null) {
-        if (m.index > last) tokens.push({ type: 'text', val: text.slice(last, m.index) });
-        tokens.push({ type: 'emoji', val: m[0] });
-        last = m.index + m[0].length;
-      }
-      if (last < text.length) tokens.push({ type: 'text', val: text.slice(last) });
-      return tokens;
-    }
-
-    function textToMorse(str) {
-      const out = [], unk = [];
-      str.toUpperCase().split('').forEach(c => {
-        if (c === ' ') out.push('/');
-        else if (MORSE[c]) out.push(MORSE[c]);
-        else unk.push(c);
-      });
-      return { morse: out.join(' '), unknown: unk };
-    }
-
-    function translateText() {
-      const raw = document.getElementById('text-input').value;
-      const errEl = document.getElementById('text-error');
-      const legendEl = document.getElementById('emoji-legend');
-
-      if (!raw.trim()) {
-        document.getElementById('morse-output').textContent = '—';
-        errEl.textContent = ''; legendEl.innerHTML = ''; return;
-      }
-
-      const tokens = tokenize(raw);
-      let morseParts = [], allUnknown = [];
-
-      tokens.forEach(tok => {
-        if (tok.type === 'emoji') {
-          // Emoji stays as emoji in the output directly
-          morseParts.push(tok.val);
-        } else {
-          const { morse, unknown } = textToMorse(tok.val);
-          if (morse) morseParts.push(morse);
-          allUnknown.push(...unknown);
+  // Realtime
+  useEffect(()=>{
+    if(!profile) return;
+    const ch = sb.channel("cg_main_"+profile.id)
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`to_id=eq.${profile.id}`},(p)=>{
+        setMessages(prev=>prev.find(m=>m.id===p.new.id)?prev:[...prev,p.new]);
+        if(!blockedIds.includes(p.new.from_id)){
+          const sender = profiles.find(u=>u.id===p.new.from_id);
+          showNotif(`${sender?.username||"Someone"}: ${p.new.text}`);
         }
-      });
+        setProfiles(prev=>{ if(!prev.find(u=>u.id===p.new.from_id)){ sb.from("profiles").select("*").eq("id",p.new.from_id).single().then(({data})=>{ if(data) setProfiles(pp=>[...pp,data]); }); } return prev; });
+      })
+      .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages"},(p)=>{
+        setMessages(prev=>prev.map(m=>m.id===p.new.id?p.new:m));
+      })
+      .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},(p)=>{
+        setMessages(prev=>prev.filter(m=>m.id!==p.old.id));
+      })
+      .on("presence",{event:"sync"},()=>{
+        if(!hideOnline){ const state=ch.presenceState(); setOnlineIds(new Set(Object.values(state).flat().map(p=>p.user_id))); }
+      })
+      .on("broadcast",{event:"typing"},({payload})=>{
+        setTypingIds(s=>new Set([...s,payload.user_id]));
+        setTimeout(()=>setTypingIds(s=>{ const n=new Set(s); n.delete(payload.user_id); return n; }),2000);
+      })
+      .subscribe(async(status)=>{ if(status==="SUBSCRIBED"&&!hideOnline) await ch.track({user_id:profile.id}); });
+    channelRef.current=ch;
+    return ()=>sb.removeChannel(ch);
+  },[profile,blockedIds,hideOnline]);
 
-      // Merge and clean up slash spacing
-      let final = morseParts.join(' / ')
-        .replace(/\/ \//g, '/').replace(/\s+\/\s+/g, ' / ').trim();
+  useEffect(()=>{ bottomRef.current?.scrollIntoView({behavior:"smooth"}); },[messages,activeUser]);
 
-      document.getElementById('morse-output').textContent = final || '—';
-      errEl.textContent = allUnknown.length ? 'Skipped: ' + [...new Set(allUnknown)].join(' ') : '';
+  // Auth
+  const signup = async()=>{
+    if(!form.username.trim()) return setForm(f=>({...f,error:"Enter a username"}));
+    if(form.password.length<3) return setForm(f=>({...f,error:"Password min 3 chars"}));
+    setForm(f=>({...f,loading:true,error:""}));
+    const {data:ex} = await sb.from("profiles").select("id").eq("username",form.username.trim()).maybeSingle();
+    if(ex) return setForm(f=>({...f,error:"Username taken",loading:false}));
+    const hashed=await hashPw(form.password);
+    const color=COLORS[Math.floor(Math.random()*COLORS.length)];
+    const {data,error}=await sb.from("profiles").insert({id:crypto.randomUUID(),username:form.username.trim(),avatar:form.avatar,color,bio:"Hey there! 👋",password_hash:hashed}).select().single();
+    if(error) return setForm(f=>({...f,error:error.message,loading:false}));
+    localStorage.setItem("cg_profile",JSON.stringify(data));
+    setProfile(data); setForm(f=>({...f,loading:false}));
+  };
 
-      // Hide emoji legend since emoji now appear directly in output
-      legendEl.innerHTML = '';
+  const login = async()=>{
+    if(!form.username.trim()||!form.password) return setForm(f=>({...f,error:"Fill all fields"}));
+    setForm(f=>({...f,loading:true,error:""}));
+    const hashed=await hashPw(form.password);
+    const {data}=await sb.from("profiles").select("*").eq("username",form.username.trim()).eq("password_hash",hashed).maybeSingle();
+    if(!data) return setForm(f=>({...f,error:"Wrong username or password",loading:false}));
+    localStorage.setItem("cg_profile",JSON.stringify(data));
+    setProfile(data); setForm(f=>({...f,loading:false}));
+  };
+
+  const logout = async()=>{
+    if(channelRef.current) await channelRef.current.untrack();
+    localStorage.removeItem("cg_profile");
+    setProfile(null); setActiveUser(null); setMessages([]); setProfiles([]);
+  };
+
+  // Messaging
+  const sendMessage = async()=>{
+    if(!input.trim()||!activeUser||!profile) return;
+    const text=input.trim(); setInput(""); setReplyTo(null); clearTimeout(typingTimer.current);
+
+    if(editMsg){
+      await sb.from("messages").update({text,edited:true}).eq("id",editMsg.id);
+      setMessages(prev=>prev.map(m=>m.id===editMsg.id?{...m,text,edited:true}:m));
+      setEditMsg(null); return;
     }
 
-    function translateMorse() {
-      const raw = document.getElementById('morse-input').value.trim();
-      const errEl = document.getElementById('morse-error');
-      if (!raw) { document.getElementById('text-output').textContent = '—'; errEl.textContent = ''; return; }
+    const opt={id:"opt-"+Date.now(),from_id:profile.id,to_id:activeUser.id,text,created_at:new Date().toISOString(),reply_to:replyTo?.id||null,reply_text:replyTo?.text||null};
+    setMessages(prev=>[...prev,opt]);
+    const {data,error}=await sb.from("messages").insert({from_id:profile.id,to_id:activeUser.id,text,reply_to:replyTo?.id||null,reply_text:replyTo?.text||null}).select().single();
+    if(!error&&data) setMessages(prev=>prev.map(m=>m.id===opt.id?data:m));
+  };
 
-      const emojiRe = /\p{Emoji_Presentation}|\p{Emoji}\uFE0F/gu;
-      let out = '', unk = [];
+  const deleteMessage = async(msg)=>{
+    await sb.from("messages").delete().eq("id",msg.id);
+    setMessages(prev=>prev.filter(m=>m.id!==msg.id));
+    setMsgMenu(null); showNotif("Message deleted");
+  };
 
-      // Split by word separator ' / '
-      raw.split(' / ').forEach((w, i) => {
-        if (i > 0) out += ' ';
-        // Split word into tokens by space, but keep emoji intact
-        const part = w.trim();
-        // Check if this whole part is an emoji
-        if (emojiRe.test(part)) {
-          emojiRe.lastIndex = 0;
-          out += part; // pass emoji straight through
-          return;
-        }
-        emojiRe.lastIndex = 0;
-        // Otherwise decode morse letter by letter
-        part.split(' ').forEach(c => {
-          if (!c) return;
-          // If token is an emoji, pass through
-          if (emojiRe.test(c)) { emojiRe.lastIndex = 0; out += c; return; }
-          emojiRe.lastIndex = 0;
-          if (REV[c]) out += REV[c];
-          else { out += '?'; unk.push(c); }
-        });
-      });
+  const addReaction = async(msg,emoji)=>{
+    await sb.from("messages").update({reaction:emoji}).eq("id",msg.id);
+    setMessages(prev=>prev.map(m=>m.id===msg.id?{...m,reaction:emoji}:m));
+    setReactionPicker(null); setMsgMenu(null);
+  };
 
-      document.getElementById('text-output').textContent = out || '—';
-      errEl.textContent = unk.length ? 'Unknown: ' + [...new Set(unk)].join(', ') : '';
+  const handleTyping=(val)=>{
+    setInput(val);
+    if(!profile||!channelRef.current) return;
+    channelRef.current.send({type:"broadcast",event:"typing",payload:{user_id:profile.id}});
+    clearTimeout(typingTimer.current);
+    typingTimer.current=setTimeout(()=>{},1500);
+  };
+
+  const saveProfile = async()=>{
+    const updates={};
+    if(profileForm.username.trim()&&profileForm.username!==profile.username) updates.username=profileForm.username.trim();
+    if(profileForm.bio.trim()) updates.bio=profileForm.bio.trim();
+    if(profileForm.avatar!==profile.avatar) updates.avatar=profileForm.avatar;
+    if(profileForm.newPassword&&profileForm.password){
+      const hashed=await hashPw(profileForm.password);
+      if(hashed!==profile.password_hash){ showNotif("Wrong current password"); return; }
+      updates.password_hash=await hashPw(profileForm.newPassword);
     }
+    if(Object.keys(updates).length===0){ setEditProfile(false); return; }
+    const {data,error}=await sb.from("profiles").update(updates).eq("id",profile.id).select().single();
+    if(error){ showNotif("Error: "+error.message); return; }
+    const updated={...profile,...data};
+    localStorage.setItem("cg_profile",JSON.stringify(updated));
+    setProfile(updated); setEditProfile(false); showNotif("Profile updated ✓");
+  };
 
-    function copyText(id) {
-      const el = document.getElementById(id);
-      const t = (el.innerText || el.textContent || '').trim();
-      if (!t || t === '—') return;
+  const toggleBlock=(uid)=>{
+    const newBlocked=blockedIds.includes(uid)?blockedIds.filter(id=>id!==uid):[...blockedIds,uid];
+    setBlockedIds(newBlocked); localStorage.setItem("cg_blocked",JSON.stringify(newBlocked));
+    showNotif(blockedIds.includes(uid)?"User unblocked":"User blocked");
+  };
 
-      const btn = document.querySelector(`[onclick="copyText('${id}')"]`);
-      function flashBtn() {
-        if (!btn) return;
-        const orig = btn.textContent;
-        btn.textContent = '✓ Copied!';
-        btn.style.background = '#2a6e3a';
-        btn.style.borderColor = '#2a6e3a';
-        setTimeout(() => { btn.textContent = orig; btn.style.background = ''; btn.style.borderColor = ''; }, 1500);
-      }
+  // Derived
+  const getConvo=(oid)=>messages.filter(m=>((m.from_id===profile?.id&&m.to_id===oid)||(m.from_id===oid&&m.to_id===profile?.id))&&!blockedIds.includes(m.from_id)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+  const getLastMsg=(oid)=>{ const c=getConvo(oid); return c[c.length-1]||null; };
+  const getUnread=(oid)=>messages.filter(m=>m.from_id===oid&&m.to_id===profile?.id&&!blockedIds.includes(oid)).length;
+  const otherUsers=profiles.filter(p=>p.id!==profile?.id);
+  const visibleUsers=otherUsers.filter(u=>!blockedIds.includes(u.id));
+  const searchedUsers=searchQuery?otherUsers.filter(u=>u.username.toLowerCase().includes(searchQuery.toLowerCase())):[];
+  const isOtherTyping=activeUser&&typingIds.has(activeUser.id);
+  const totalUnread=visibleUsers.reduce((s,u)=>s+getUnread(u.id),0);
 
-      // Try modern clipboard API first, fall back to execCommand for local files
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(t).then(flashBtn).catch(() => fallbackCopy(t, flashBtn));
-      } else {
-        fallbackCopy(t, flashBtn);
-      }
-    }
+  const IS={width:"100%",background:darkMode?"#1a1a1a":"#f5f5f5",border:`1px solid ${border}`,borderRadius:10,padding:"12px 14px",color:textColor,fontSize:15,outline:"none",display:"block"};
+  const BS={width:"100%",padding:"13px",background:"linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)",border:"none",borderRadius:12,color:"#fff",fontWeight:700,fontSize:15,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"};
 
-    function fallbackCopy(text, onSuccess) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
-      document.body.appendChild(ta);
-      ta.focus(); ta.select();
-      try { document.execCommand('copy'); onSuccess(); } catch(e) {}
-      document.body.removeChild(ta);
-    }
+  // ══ AUTH ══════════════════════════════════════════════════════════════════
+  if(!profile) return (
+    <div style={{minHeight:"100vh",background:"#000",display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
+      <div style={{width:"100%",maxWidth:340,background:"#0a0a0a",border:"1px solid #1a1a1a",borderRadius:16,padding:"32px 24px"}}>
+        <div style={{textAlign:"center",marginBottom:24}}>
+          <div style={{fontSize:34,fontWeight:800,fontStyle:"italic",fontFamily:"Georgia,serif",background:"linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>Chatgram</div>
+          <div style={{color:"#444",fontSize:12,marginTop:4}}>No email needed ✓</div>
+        </div>
+        {authMode==="signup"&&(
+          <>
+            <div style={{color:"#888",fontSize:12,marginBottom:8}}>Pick your avatar:</div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:14}}>
+              {AVATARS.map(e=><div key={e} onClick={()=>setForm(f=>({...f,avatar:e}))} style={{fontSize:20,width:36,height:36,borderRadius:8,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",background:form.avatar===e?"#1a1a2e":"#111",border:form.avatar===e?"2px solid #833ab4":"2px solid transparent"}}>{e}</div>)}
+            </div>
+          </>
+        )}
+        <input placeholder="Username" value={form.username} onChange={e=>setForm(f=>({...f,username:e.target.value,error:""}))} style={IS}/>
+        <input placeholder="Password" type="password" value={form.password} onChange={e=>setForm(f=>({...f,password:e.target.value,error:""}))} onKeyDown={e=>e.key==="Enter"&&(authMode==="login"?login():signup())} style={{...IS,marginTop:10}}/>
+        {form.error&&<div style={{color:"#e1306c",fontSize:12,marginTop:8}}>{form.error}</div>}
+        <button onClick={authMode==="login"?login:signup} disabled={form.loading} style={{...BS,marginTop:14,opacity:form.loading?0.7:1}}>
+          {form.loading?<Spinner/>:authMode==="login"?"Log In":"Create Account"}
+        </button>
+        <div style={{textAlign:"center",marginTop:14,color:"#555",fontSize:13}}>
+          {authMode==="login"?<>No account? <span style={{color:"#4f9eff",cursor:"pointer"}} onClick={()=>{setAuthMode("signup");setForm(f=>({...f,error:""}));}}>Sign up</span></>:<>Have account? <span style={{color:"#4f9eff",cursor:"pointer"}} onClick={()=>{setAuthMode("login");setForm(f=>({...f,error:""}));}}>Log in</span></>}
+        </div>
+      </div>
+    </div>
+  );
 
-    function clearPanel() {
-      document.getElementById('text-input').value = '';
-      document.getElementById('morse-output').textContent = '—';
-      document.getElementById('text-error').textContent = '';
-      document.getElementById('emoji-legend').innerHTML = '';
-    }
-
-    function clearMorsePanel() {
-      document.getElementById('morse-input').value = '';
-      document.getElementById('text-output').textContent = '—';
-      document.getElementById('morse-error').textContent = '';
-    }
-
-    let actx = null, nodes = [];
-    function playMorse() {
-      const morse = document.getElementById('morse-output').textContent;
-      if (!morse || morse === '—') return;
-      nodes.forEach(n => { try { n.stop(); } catch(e){} });
-      if (!actx) actx = new AudioContext();
-      const u = 0.09, f = 680;
-      let t = actx.currentTime + 0.05; nodes = [];
-      // Split into words by ' / ', then letters by ' '
-      const words = morse.split(' / ');
-      words.forEach((word, wi) => {
-        if (wi > 0) t += u * 7; // inter-word gap (7 units)
-        const letters = word.trim().split(' ');
-        letters.forEach((letter, li) => {
-          if (li > 0) t += u * 3; // inter-letter gap (3 units)
-          for (const s of letter) {
-            if (s === '.') {
-              const o = actx.createOscillator(), g = actx.createGain();
-              o.frequency.value = f; g.gain.setValueAtTime(0.25, t);
-              o.connect(g); g.connect(actx.destination);
-              o.start(t); o.stop(t + u); nodes.push(o); t += u * 2;
-            } else if (s === '-') {
-              const o = actx.createOscillator(), g = actx.createGain();
-              o.frequency.value = f; g.gain.setValueAtTime(0.25, t);
-              o.connect(g); g.connect(actx.destination);
-              o.start(t); o.stop(t + u * 3); nodes.push(o); t += u * 4;
-            }
-          }
-        });
-      });
-    }
-
-    // Build reference
-    'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(c => {
-      const d = document.createElement('div'); d.className = 'ref-pill';
-      d.innerHTML = `<span class="ch">${c}</span><span class="mc">${MORSE[c]}</span>`;
-      document.getElementById('letter-grid').appendChild(d);
-    });
-    '0123456789'.split('').forEach(c => {
-      const d = document.createElement('div'); d.className = 'ref-pill';
-      d.innerHTML = `<span class="ch">${c}</span><span class="mc">${MORSE[c]}</span>`;
-      document.getElementById('number-grid').appendChild(d);
-    });
-
-    renderEmojiGrid();
-
-    // ─── FAVOURITES ───────────────────────────────────────
-    let favourites = JSON.parse(localStorage.getItem('lc_favs') || '[]');
-
-    function saveFavourite() {
-      const text = document.getElementById('text-input').value.trim();
-      const morse = document.getElementById('morse-output').textContent;
-      if (!text || morse === '—') return;
-      const fav = { id: Date.now(), text, morse };
-      favourites.unshift(fav);
-      if (favourites.length > 20) favourites.pop();
-      localStorage.setItem('lc_favs', JSON.stringify(favourites));
-      renderFavourites();
-      // Flash save button
-      const btn = document.querySelector('[onclick="saveFavourite()"]');
-      if (btn) { const o = btn.textContent; btn.textContent = '♥ Saved!'; btn.style.color='var(--rose)'; setTimeout(()=>{btn.textContent=o;btn.style.color='';},1500); }
-    }
-
-    function deleteFavourite(id) {
-      favourites = favourites.filter(f => f.id !== id);
-      localStorage.setItem('lc_favs', JSON.stringify(favourites));
-      renderFavourites();
-    }
-
-    function loadFavourite(text) {
-      document.getElementById('text-input').value = text;
-      translateText();
-      setMode('text');
-      window.scrollTo({top:0,behavior:'smooth'});
-    }
-
-    function renderFavourites() {
-      const el = document.getElementById('fav-list');
-      if (!favourites.length) { el.innerHTML = '<div class="empty-msg">No favourites yet — save a message above!</div>'; return; }
-      el.innerHTML = favourites.map(f => `
-        <div class="fav-item">
-          <div style="flex:1;overflow:hidden;">
-            <div class="fav-item-label">${f.text}</div>
-            <div class="fav-item-text">${f.morse}</div>
+  // ══ CHAT ROOM ═════════════════════════════════════════════════════════════
+  if(activeUser) return (
+    <div style={{display:"flex",flexDirection:"column",height:"100vh",background:wallpaper}} className="fade-in">
+      {/* Header */}
+      <div style={{padding:"48px 12px 12px",borderBottom:`0.5px solid ${border}`,display:"flex",alignItems:"center",gap:10,background:darkMode?"rgba(0,0,0,0.85)":"rgba(255,255,255,0.95)",backdropFilter:"blur(10px)"}}>
+        <button onClick={()=>{setActiveUser(null);setReplyTo(null);setEditMsg(null);}} style={{background:"none",border:"none",color:textColor,fontSize:28,cursor:"pointer",lineHeight:1,padding:"0 4px"}}>‹</button>
+        <div onClick={()=>setShowProfile(true)} style={{cursor:"pointer",display:"flex",alignItems:"center",gap:10,flex:1}}>
+          <Avatar user={activeUser} size={38} online={!hideOnline&&onlineIds.has(activeUser.id)}/>
+          <div>
+            <div style={{fontWeight:600,fontSize:15,color:textColor}}>{activeUser.username}</div>
+            <div style={{fontSize:12,color:isOtherTyping?"#833ab4":onlineIds.has(activeUser.id)?"#22c55e":subColor}}>
+              {isOtherTyping?"typing...":((!hideOnline&&onlineIds.has(activeUser.id))?"Active now":"Tap for info")}
+            </div>
           </div>
-          <button class="hist-use" onclick="loadFavourite(${JSON.stringify(f.text)})">Use</button>
-          <button class="fav-del" onclick="deleteFavourite(${f.id})">✕</button>
-        </div>`).join('');
-    }
+        </div>
+        <span style={{fontSize:20,cursor:"pointer",marginRight:6}} onClick={()=>setShowWallpaperPicker(true)}>🎨</span>
+        <span style={{fontSize:20,cursor:"pointer",marginRight:6}} onClick={()=>toggleBlock(activeUser.id)}>{blockedIds.includes(activeUser.id)?"🔓":"🚫"}</span>
+      </div>
 
-    // ─── HISTORY ──────────────────────────────────────────
-    let history = JSON.parse(localStorage.getItem('lc_hist') || '[]');
+      {/* Messages */}
+      <div style={{flex:1,overflowY:"auto",padding:"12px",display:"flex",flexDirection:"column",gap:2}} onClick={()=>{setMsgMenu(null);setReactionPicker(null);}}>
+        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:8,marginBottom:16,marginTop:8}}>
+          <Avatar user={activeUser} size={70} ring/>
+          <div style={{fontWeight:700,fontSize:17,color:textColor}}>{activeUser.username}</div>
+          <div style={{color:subColor,fontSize:13}}>{activeUser.bio}</div>
+        </div>
 
-    function addHistory(text, morse) {
-      if (!text || !morse || morse === '—') return;
-      // avoid duplicate consecutive
-      if (history.length && history[0].text === text) return;
-      history.unshift({ text, morse, time: new Date().toLocaleTimeString() });
-      if (history.length > 10) history.pop();
-      localStorage.setItem('lc_hist', JSON.stringify(history));
-      renderHistory();
-    }
+        {blockedIds.includes(activeUser.id)&&<div style={{textAlign:"center",color:"#e1306c",fontSize:13,padding:"10px",background:"#1a0a0a",borderRadius:10,margin:"10px 0"}}>You blocked this user. <span style={{cursor:"pointer",textDecoration:"underline"}} onClick={()=>toggleBlock(activeUser.id)}>Unblock</span></div>}
 
-    function clearHistory() {
-      history = [];
-      localStorage.setItem('lc_hist', JSON.stringify(history));
-      renderHistory();
-    }
+        {getConvo(activeUser.id).map((msg,i,arr)=>{
+          const isMe=msg.from_id===profile.id;
+          const grouped=arr[i-1]&&arr[i-1].from_id===msg.from_id;
+          const showTime=!grouped||i===0;
+          return (
+            <div key={msg.id} className="msg-anim" style={{display:"flex",flexDirection:"column",alignItems:isMe?"flex-end":"flex-start",marginTop:grouped?1:12}}>
+              {/* Reply preview */}
+              {msg.reply_text&&(
+                <div style={{maxWidth:"70%",padding:"4px 10px",background:darkMode?"#1a1a1a":"#e5e5ea",borderRadius:8,fontSize:11,color:subColor,marginBottom:2,borderLeft:"2px solid #833ab4",paddingLeft:8}}>
+                  ↩ {msg.reply_text.slice(0,40)}{msg.reply_text.length>40?"...":""}
+                </div>
+              )}
+              <div
+                onDoubleClick={()=>{ if(!blockedIds.includes(activeUser.id)){ addReaction(msg,"❤️"); } }}
+                onLongPress={()=>setMsgMenu({msg,isMe})}
+                onClick={(e)=>{ e.stopPropagation(); if(msgMenu?.msg?.id===msg.id) setMsgMenu(null); else setMsgMenu({msg,isMe}); }}
+                style={{maxWidth:"74%",padding:"10px 14px",wordBreak:"break-word",fontSize:15,lineHeight:1.4,color:"#fff",position:"relative",
+                  borderRadius:isMe?(grouped?"18px 18px 5px 18px":"20px 20px 5px 20px"):(grouped?"18px 18px 18px 5px":"20px 20px 18px 5px"),
+                  background:isMe?"linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)":darkMode?"#1c1c1e":"#e5e5ea",
+                  color:isMe?"#fff":textColor,
+                  opacity:msg.id?.toString().startsWith("opt-")?0.7:1,cursor:"pointer"}}
+              >
+                {msg.text}
+                {msg.edited&&<span style={{fontSize:10,opacity:0.6,marginLeft:6}}>edited</span>}
+                {msg.reaction&&(
+                  <div style={{position:"absolute",bottom:-10,right:isMe?undefined:8,left:isMe?8:undefined,background:darkMode?"#222":"#f0f0f0",borderRadius:10,padding:"1px 5px",fontSize:14,border:`1px solid ${border}`}}>{msg.reaction}</div>
+                )}
+              </div>
 
-    function renderHistory() {
-      const el = document.getElementById('hist-list');
-      if (!history.length) { el.innerHTML = '<div class="empty-msg">No history yet — translate a message above!</div>'; return; }
-      el.innerHTML = history.map((h, i) => `
-        <div class="hist-item">
-          <div style="flex:1;overflow:hidden;">
-            <div class="fav-item-label">${h.text} <span style="font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;">${h.time}</span></div>
-            <div class="fav-item-text">${h.morse}</div>
+              {/* Message menu */}
+              {msgMenu?.msg?.id===msg.id&&(
+                <div className="slide-up" onClick={e=>e.stopPropagation()} style={{display:"flex",gap:8,marginTop:6,flexWrap:"wrap",justifyContent:isMe?"flex-end":"flex-start"}}>
+                  {/* Quick reactions */}
+                  <div style={{display:"flex",gap:4,background:darkMode?"#1a1a1a":"#f0f0f0",borderRadius:20,padding:"4px 8px"}}>
+                    {REACTIONS.map(e=><span key={e} style={{fontSize:18,cursor:"pointer"}} onClick={()=>addReaction(msg,e)}>{e}</span>)}
+                  </div>
+                  <div style={{display:"flex",gap:6}}>
+                    <button onClick={()=>{setReplyTo(msg);setMsgMenu(null);inputRef.current?.focus();}} style={{background:"#1a1a1a",border:"none",color:"#aaa",padding:"5px 10px",borderRadius:8,fontSize:12,cursor:"pointer"}}>↩ Reply</button>
+                    {isMe&&<button onClick={()=>{setEditMsg(msg);setInput(msg.text);setMsgMenu(null);inputRef.current?.focus();}} style={{background:"#1a1a1a",border:"none",color:"#aaa",padding:"5px 10px",borderRadius:8,fontSize:12,cursor:"pointer"}}>✏️ Edit</button>}
+                    {isMe&&<button onClick={()=>deleteMessage(msg)} style={{background:"#2a0a0a",border:"none",color:"#e1306c",padding:"5px 10px",borderRadius:8,fontSize:12,cursor:"pointer"}}>🗑 Delete</button>}
+                  </div>
+                </div>
+              )}
+
+              {isMe&&i===arr.length-1&&(
+                <div style={{fontSize:10,color:subColor,marginTop:2}}>{new Date(msg.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})} {!hideRead?"✓✓":""}</div>
+              )}
+            </div>
+          );
+        })}
+
+        {isOtherTyping&&(
+          <div style={{display:"flex",alignItems:"center",gap:8,marginTop:8}}>
+            <div style={{background:darkMode?"#1c1c1e":"#e5e5ea",borderRadius:"18px 18px 18px 5px",padding:"10px 14px",display:"flex",gap:4,alignItems:"center"}}>
+              {[0,1,2].map(i=><div key={i} style={{width:6,height:6,borderRadius:"50%",background:"#555",animation:`bounce 1.2s ease infinite ${i*0.2}s`}}/>)}
+            </div>
           </div>
-          <button class="hist-use" onclick="loadFavourite(${JSON.stringify(h.text)})">Use</button>
-        </div>`).join('');
-    }
+        )}
+        <div ref={bottomRef}/>
+      </div>
 
-    // Hook into translateText to record history
-    // Only save to history after user stops typing for 1.5 seconds
-    let historyTimer = null;
-    const _origTranslate = translateText;
-    translateText = function() {
-      _origTranslate();
-      clearTimeout(historyTimer);
-      historyTimer = setTimeout(() => {
-        const text = document.getElementById('text-input').value.trim();
-        const morse = document.getElementById('morse-output').textContent;
-        if (text.length > 1) addHistory(text, morse);
-      }, 1500);
-    };
+      {/* Reply/Edit bar */}
+      {(replyTo||editMsg)&&(
+        <div style={{padding:"8px 12px",background:darkMode?"#111":"#f5f5f5",borderTop:`0.5px solid ${border}`,display:"flex",alignItems:"center",gap:8}}>
+          <div style={{flex:1,fontSize:13,color:subColor,borderLeft:"3px solid #833ab4",paddingLeft:8}}>
+            {editMsg?"Editing: ":"Replying: "}{(editMsg||replyTo)?.text?.slice(0,50)}
+          </div>
+          <span style={{cursor:"pointer",fontSize:18,color:subColor}} onClick={()=>{setReplyTo(null);setEditMsg(null);setInput("");}}>✕</span>
+        </div>
+      )}
 
-    // ─── PASSWORD LOCK ────────────────────────────────────
-    function togglePw(inputId, btn) {
-      const input = document.getElementById(inputId);
-      if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
-      else { input.type = 'password'; btn.textContent = '👁'; }
-    }
+      {/* Input */}
+      {!blockedIds.includes(activeUser.id)&&(
+        <div style={{padding:"10px 12px 30px",borderTop:`0.5px solid ${border}`,display:"flex",alignItems:"center",gap:10,background:darkMode?"rgba(0,0,0,0.9)":"rgba(255,255,255,0.95)",backdropFilter:"blur(10px)"}}>
+          <span style={{fontSize:24,cursor:"pointer"}}>😊</span>
+          <div style={{flex:1,background:darkMode?"#1c1c1e":"#f0f0f0",borderRadius:24,padding:"10px 16px",display:"flex",alignItems:"center",border:`1px solid ${border}`}}>
+            <input ref={inputRef} value={input} onChange={e=>handleTyping(e.target.value)} onKeyDown={e=>e.key==="Enter"&&sendMessage()} placeholder={editMsg?"Edit message...":"Message..."} style={{flex:1,background:"none",border:"none",outline:"none",color:textColor,fontSize:15}}/>
+            {input&&<button onClick={sendMessage} style={{background:"none",border:"none",cursor:"pointer",color:"#4f9eff",fontWeight:700,fontSize:15,padding:0}}>{editMsg?"Save":"Send"}</button>}
+          </div>
+          {!input&&<span style={{fontSize:24,cursor:"pointer"}}>📷</span>}
+          {!input&&<span style={{fontSize:24,cursor:"pointer"}}>🎤</span>}
+        </div>
+      )}
 
-    let lockedMessage = '', lockMode = 'lock';
+      {/* Profile modal */}
+      {showProfile&&(
+        <Modal onClose={()=>setShowProfile(false)}>
+          <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:12}}>
+            <Avatar user={activeUser} size={80} ring online={!hideOnline&&onlineIds.has(activeUser.id)}/>
+            <div style={{fontWeight:700,fontSize:20,color:textColor}}>{activeUser.username}</div>
+            <div style={{color:subColor,fontSize:14}}>{activeUser.bio}</div>
+            <div style={{color:subColor,fontSize:12}}>{!hideOnline&&onlineIds.has(activeUser.id)?"🟢 Active now":"⚫ Offline"}</div>
+            <div style={{display:"flex",gap:10,marginTop:8}}>
+              <button onClick={()=>{setShowProfile(false);}} style={{background:"#1a1a1a",border:"none",color:"#fff",padding:"8px 20px",borderRadius:10,fontSize:13,cursor:"pointer"}}>Message</button>
+              <button onClick={()=>{toggleBlock(activeUser.id);setShowProfile(false);}} style={{background:blockedIds.includes(activeUser.id)?"#1a3a1a":"#2a0a0a",border:"none",color:blockedIds.includes(activeUser.id)?"#4ade80":"#e1306c",padding:"8px 20px",borderRadius:10,fontSize:13,cursor:"pointer"}}>
+                {blockedIds.includes(activeUser.id)?"Unblock":"Block"}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
 
-    function openLockModal() {
-      const msg = document.getElementById('text-output').textContent;
-      if (!msg || msg === '—') return;
-      lockedMessage = msg;
-      lockMode = 'lock';
-      document.getElementById('lock-modal-sub').textContent = 'Set a password to hide this message';
-      document.getElementById('lock-confirm-btn').textContent = 'Lock it';
-      document.getElementById('lock-password').value = '';
-      document.getElementById('lock-error').textContent = '';
-      document.getElementById('lock-modal').classList.add('show');
-    }
+      {/* Wallpaper picker */}
+      {showWallpaperPicker&&(
+        <Modal onClose={()=>setShowWallpaperPicker(false)}>
+          <div style={{color:textColor,fontWeight:600,fontSize:16,marginBottom:16}}>Chat Wallpaper</div>
+          <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+            {WALLPAPERS.map(w=>(
+              <div key={w} onClick={()=>{setWallpaper(w);localStorage.setItem("cg_wallpaper",w);setShowWallpaperPicker(false);}} style={{width:60,height:60,borderRadius:12,background:w,cursor:"pointer",border:wallpaper===w?"3px solid #833ab4":"3px solid transparent"}}/>
+            ))}
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
 
-    function closeLockModal() {
-      document.getElementById('lock-modal').classList.remove('show');
-    }
+  // ══ MAIN TABS ════════════════════════════════════════════════════════════
+  return (
+    <div style={{display:"flex",flexDirection:"column",height:"100vh",background:bg}} className="fade-in">
 
-    function confirmLock() {
-      const pw = document.getElementById('lock-password').value;
-      if (!pw) { document.getElementById('lock-error').textContent = 'Please enter a password'; return; }
-      // Store hash of password + locked message
-      sessionStorage.setItem('lc_lock_pw', btoa(pw));
-      sessionStorage.setItem('lc_lock_msg', lockedMessage);
-      document.getElementById('text-output').textContent = '🔒 Message locked — tap Unlock to reveal';
-      document.querySelector('[onclick="openLockModal()"]').textContent = '🔓 Unlock';
-      document.querySelector('[onclick="openLockModal()"]').setAttribute('onclick', 'openUnlockModal()');
-      closeLockModal();
-    }
+      {/* ── CHATS TAB ── */}
+      {screen==="chats"&&(
+        <>
+          <div style={{padding:"48px 16px 12px",borderBottom:`0.5px solid ${border}`,background:darkMode?"rgba(0,0,0,0.9)":"rgba(255,255,255,0.95)",backdropFilter:"blur(10px)"}}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
+              <span style={{fontWeight:700,fontSize:22,letterSpacing:-0.5,color:textColor}}>Messages {totalUnread>0&&<span style={{background:"#e1306c",color:"#fff",borderRadius:10,padding:"1px 7px",fontSize:12}}>{totalUnread}</span>}</span>
+              <div style={{display:"flex",gap:12}}>
+                <span style={{fontSize:22,cursor:"pointer"}} onClick={()=>setDarkMode(d=>{const n=!d;localStorage.setItem("cg_dark",n);return n;})}>{darkMode?"☀️":"🌙"}</span>
+                <span style={{fontSize:22,cursor:"pointer"}} onClick={()=>setScreen("search")}>✏️</span>
+              </div>
+            </div>
+            <div style={{background:darkMode?"#1a1a1a":"#f0f0f0",borderRadius:12,padding:"9px 14px",display:"flex",alignItems:"center",gap:8}} onClick={()=>setScreen("search")}>
+              <span style={{color:subColor}}>🔍</span><span style={{color:subColor,fontSize:15}}>Search people…</span>
+            </div>
+          </div>
 
-    function openUnlockModal() {
-      document.getElementById('unlock-password').value = '';
-      document.getElementById('unlock-error').textContent = '';
-      document.getElementById('unlock-modal').classList.add('show');
-    }
+          {visibleUsers.length>0&&(
+            <div style={{padding:"14px 16px 4px",borderBottom:`0.5px solid ${border}`}}>
+              <div style={{fontSize:11,color:subColor,letterSpacing:1.5,textTransform:"uppercase",marginBottom:10}}>Active</div>
+              <div style={{display:"flex",gap:14,overflowX:"auto",paddingBottom:4}}>
+                {visibleUsers.map(u=>(
+                  <div key={u.id} onClick={()=>setActiveUser(u)} style={{display:"flex",flexDirection:"column",alignItems:"center",gap:4,cursor:"pointer",flexShrink:0}}>
+                    <Avatar user={u} size={52} ring online={!hideOnline&&onlineIds.has(u.id)}/>
+                    <span style={{fontSize:10,color:subColor,maxWidth:54,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{u.username}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-    function closeUnlockModal() {
-      document.getElementById('unlock-modal').classList.remove('show');
-    }
+          <div style={{flex:1,overflowY:"auto"}}>
+            {visibleUsers.length===0&&<div style={{textAlign:"center",color:subColor,fontSize:14,marginTop:60,lineHeight:2}}>No users yet 👥<br/>Share this app!</div>}
+            {visibleUsers.sort((a,b)=>{const la=getLastMsg(a.id);const lb=getLastMsg(b.id);if(!la&&!lb)return 0;if(!la)return 1;if(!lb)return -1;return new Date(lb.created_at)-new Date(la.created_at);}).map(u=>{
+              const last=getLastMsg(u.id); const unread=getUnread(u.id);
+              return (
+                <div key={u.id} onClick={()=>setActiveUser(u)} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 16px",cursor:"pointer",borderBottom:`0.5px solid ${border}`}}
+                  onMouseEnter={e=>e.currentTarget.style.background=darkMode?"#0d0d0d":"#f5f5f5"} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+                  <Avatar user={u} size={54} online={!hideOnline&&onlineIds.has(u.id)}/>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{display:"flex",justifyContent:"space-between"}}>
+                      <span style={{fontWeight:unread>0?700:400,fontSize:15,color:textColor}}>{u.username}</span>
+                      {last&&<span style={{fontSize:11,color:subColor}}>{new Date(last.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</span>}
+                    </div>
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:2}}>
+                      <span style={{fontSize:13,color:unread>0?textColor:subColor,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:230,fontWeight:unread>0?500:400}}>
+                        {last?(last.from_id===profile.id?`You: ${last.text}`:last.text):`Say hi to ${u.username}!`}
+                      </span>
+                      {unread>0&&<div style={{background:"#e1306c",borderRadius:"50%",width:20,height:20,display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,fontWeight:700,flexShrink:0,color:"#fff"}}>{unread}</div>}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
 
-    function confirmUnlock() {
-      const pw = document.getElementById('unlock-password').value;
-      const stored = sessionStorage.getItem('lc_lock_pw');
-      if (btoa(pw) !== stored) { document.getElementById('unlock-error').textContent = 'Wrong password — try again'; return; }
-      const msg = sessionStorage.getItem('lc_lock_msg');
-      document.getElementById('text-output').textContent = msg;
-      const lockBtn = document.querySelector('[onclick="openUnlockModal()"]');
-      if (lockBtn) { lockBtn.textContent = '🔒 Lock'; lockBtn.setAttribute('onclick', 'openLockModal()'); }
-      closeUnlockModal();
-    }
+      {/* ── SEARCH TAB ── */}
+      {screen==="search"&&(
+        <>
+          <div style={{padding:"48px 16px 12px",borderBottom:`0.5px solid ${border}`}}>
+            <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
+              <button onClick={()=>setScreen("chats")} style={{background:"none",border:"none",color:textColor,fontSize:24,cursor:"pointer"}}>‹</button>
+              <span style={{fontWeight:700,fontSize:20,color:textColor}}>Find People</span>
+            </div>
+            <input placeholder="Search by username…" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} autoFocus style={IS}/>
+          </div>
+          <div style={{flex:1,overflowY:"auto",padding:"8px 0"}}>
+            {searchQuery&&searchedUsers.length===0&&<div style={{textAlign:"center",color:subColor,marginTop:40,fontSize:14}}>No users found</div>}
+            {(searchQuery?searchedUsers:otherUsers).map(u=>(
+              <div key={u.id} onClick={()=>{setActiveUser(u);setScreen("chats");setSearchQuery("");}} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 16px",cursor:"pointer",borderBottom:`0.5px solid ${border}`}}>
+                <Avatar user={u} size={46} online={!hideOnline&&onlineIds.has(u.id)}/>
+                <div>
+                  <div style={{fontWeight:600,fontSize:15,color:textColor}}>{u.username}</div>
+                  <div style={{fontSize:12,color:subColor}}>{u.bio}</div>
+                </div>
+                {blockedIds.includes(u.id)&&<span style={{marginLeft:"auto",fontSize:11,color:"#e1306c"}}>Blocked</span>}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
-    // ─── INSTAGRAM SHARE ──────────────────────────────────
-    function shareInstagram() {
-      const morse = document.getElementById('morse-output').textContent;
-      if (!morse || morse === '—') return;
-      const text = morse;
-      fallbackCopy(text, () => {});
-      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).catch(()=>{});
-      alert('✓ Morse code copied! Paste it in your Instagram DM 💌');
-      window.open('https://www.instagram.com/direct/inbox/', '_blank');
-    }
+      {/* ── PROFILE TAB ── */}
+      {screen==="profile"&&(
+        <>
+          <div style={{padding:"48px 16px 12px",borderBottom:`0.5px solid ${border}`}}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+              <span style={{fontWeight:700,fontSize:20,color:textColor}}>Profile</span>
+              <button onClick={()=>setEditProfile(true)} style={{background:"#1a1a1a",border:"none",color:"#aaa",padding:"6px 14px",borderRadius:10,fontSize:12,cursor:"pointer"}}>Edit</button>
+            </div>
+          </div>
+          <div style={{flex:1,overflowY:"auto",padding:20}}>
+            <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:12,marginBottom:24}}>
+              <Avatar user={profile} size={90} ring/>
+              <div style={{fontWeight:700,fontSize:20,color:textColor}}>{profile.username}</div>
+              <div style={{color:subColor,fontSize:14}}>{profile.bio}</div>
+            </div>
 
-    // Init render
-    renderFavourites();
-    renderHistory();
+            {/* Settings */}
+            <div style={{background:cardBg,borderRadius:14,overflow:"hidden",border:`1px solid ${border}`}}>
+              {[
+                {label:"Dark Mode", value:darkMode?"On":"Off", onClick:()=>setDarkMode(d=>{const n=!d;localStorage.setItem("cg_dark",n);return n;})},
+                {label:"Hide Online Status", value:hideOnline?"On":"Off", onClick:()=>{const n=!hideOnline;setHideOnline(n);localStorage.setItem("cg_hide_online",n);}},
+                {label:"Hide Read Receipts", value:hideRead?"On":"Off", onClick:()=>{const n=!hideRead;setHideRead(n);localStorage.setItem("cg_hide_read",n);}},
+              ].map((item,i)=>(
+                <div key={i} onClick={item.onClick} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 16px",borderBottom:i<2?`0.5px solid ${border}`:"none",cursor:"pointer"}}>
+                  <span style={{fontSize:15,color:textColor}}>{item.label}</span>
+                  <span style={{fontSize:14,color:"#4f9eff"}}>{item.value}</span>
+                </div>
+              ))}
+            </div>
 
-    // ─── DARK / LIGHT MODE ────────────────────────────────
-    let isLight = false;
-    function toggleMode() {
-      isLight = !isLight;
-      document.body.classList.toggle('light-mode', isLight);
-      document.getElementById('mode-btn').textContent = isLight ? '🌙' : '☀️';
-    }
+            <button onClick={logout} style={{...BS,marginTop:20,background:"#2a0a0a",color:"#e1306c"}}>Log Out</button>
+          </div>
 
-    // ─── CONFETTI ─────────────────────────────────────────
-    function launchConfetti() {
-      const colors = ['#c0395e','#e8728f','#d4a066','#a855f7','#f59e0b','#ec4899','#fff'];
-      for (let i = 0; i < 60; i++) {
-        const el = document.createElement('div');
-        el.className = 'confetti-piece';
-        el.style.cssText = `
-          left:${Math.random()*100}vw;
-          top:-10px;
-          background:${colors[Math.floor(Math.random()*colors.length)]};
-          width:${6+Math.random()*8}px;
-          height:${6+Math.random()*8}px;
-          border-radius:${Math.random()>0.5?'50%':'2px'};
-          animation-duration:${1.5+Math.random()*2}s;
-          animation-delay:${Math.random()*0.5}s;
-        `;
-        document.body.appendChild(el);
-        setTimeout(() => el.remove(), 3500);
-      }
-    }
+          {/* Edit profile modal */}
+          {editProfile&&(
+            <Modal onClose={()=>setEditProfile(false)}>
+              <div style={{color:textColor,fontWeight:600,fontSize:16,marginBottom:16}}>Edit Profile</div>
+              <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:14}}>
+                {AVATARS.map(e=><div key={e} onClick={()=>setProfileForm(f=>({...f,avatar:e}))} style={{fontSize:20,width:34,height:34,borderRadius:8,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",background:profileForm.avatar===e?"#1a1a2e":"#111",border:profileForm.avatar===e?"2px solid #833ab4":"2px solid transparent"}}>{e}</div>)}
+              </div>
+              <input placeholder={`Username (${profile.username})`} value={profileForm.username} onChange={e=>setProfileForm(f=>({...f,username:e.target.value}))} style={{...IS,marginBottom:10}}/>
+              <input placeholder={`Bio (${profile.bio})`} value={profileForm.bio} onChange={e=>setProfileForm(f=>({...f,bio:e.target.value}))} style={{...IS,marginBottom:10}}/>
+              <input placeholder="Current password (to change pw)" type="password" value={profileForm.password} onChange={e=>setProfileForm(f=>({...f,password:e.target.value}))} style={{...IS,marginBottom:10}}/>
+              <input placeholder="New password" type="password" value={profileForm.newPassword} onChange={e=>setProfileForm(f=>({...f,newPassword:e.target.value}))} style={{...IS,marginBottom:14}}/>
+              <button onClick={saveProfile} style={BS}>Save Changes</button>
+            </Modal>
+          )}
+        </>
+      )}
 
-    // Hook confetti into copyText
-    const _origCopyText = copyText;
-    copyText = function(id) {
-      _origCopyText(id);
-      const el = document.getElementById(id);
-      const t = (el.innerText || el.textContent || '').trim();
-      if (t && t !== '—') launchConfetti();
-    };
+      {/* Bottom nav */}
+      <div style={{display:"flex",justifyContent:"space-around",padding:"10px 0 26px",borderTop:`0.5px solid ${border}`,background:darkMode?"rgba(0,0,0,0.9)":"rgba(255,255,255,0.95)",backdropFilter:"blur(10px)"}}>
+        {[
+          {icon:"💬",tab:"chats",label:"Chats"},
+          {icon:"🔍",tab:"search",label:"Search"},
+          {icon:"👤",tab:"profile",label:"Profile"},
+        ].map(item=>(
+          <div key={item.tab} onClick={()=>setScreen(item.tab)} style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,cursor:"pointer",padding:"4px 20px"}}>
+            <span style={{fontSize:22,opacity:screen===item.tab?1:0.4}}>{item.icon}</span>
+            <span style={{fontSize:9,color:screen===item.tab?"#833ab4":subColor,fontWeight:screen===item.tab?700:400}}>{item.label}</span>
+          </div>
+        ))}
+      </div>
 
-    // ─── RANDOM ROMANTIC PHRASE ───────────────────────────
-    const ROMANTIC_PHRASES = [
-      'You are my sunshine','Every heartbeat is for you','Lost in your eyes',
-      'You make my heart sing','My forever and always','You are my everything',
-      'Loving you is easy','You complete me','My heart belongs to you',
-      'You are my dream come true','Together forever','My love for you is endless',
-      'You are the one','My heart skips for you','You are my happy place',
-      'I choose you every day','You are my reason to smile','My soul loves yours',
-      'You are my whole world','Falling for you always','You are my safe place',
-      'My love grows stronger','You are my greatest gift','Always and forever yours',
-      'You are my first thought','My heart found its home in you',
-    ];
+      {/* Notification toast */}
+      {notification&&(
+        <div className="slide-up" style={{position:"fixed",top:60,left:"50%",transform:"translateX(-50%)",background:"#1a1a1a",color:"#fff",padding:"10px 18px",borderRadius:20,fontSize:13,zIndex:999,maxWidth:300,textAlign:"center",border:"1px solid #333",boxShadow:"0 4px 20px rgba(0,0,0,0.5)"}}>
+          {notification}
+        </div>
+      )}
+    </div>
+  );
+}
 
-    function randomPhrase() {
-      const phrase = ROMANTIC_PHRASES[Math.floor(Math.random() * ROMANTIC_PHRASES.length)];
-      document.getElementById('text-input').value = phrase;
-      translateText();
-      // Sparkle the button
-      const btn = document.querySelector('[onclick="randomPhrase()"]');
-      if (btn) { btn.textContent = '💫 ' + phrase.slice(0,18) + '...'; setTimeout(()=>{ btn.textContent='✨ Random romantic phrase'; },2000); }
-    }
-
-    // ─── EMOJI CHIME ──────────────────────────────────────
-    function playChime() {
-      try {
-        if (!actx) actx = new AudioContext();
-        const o = actx.createOscillator(), g = actx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(880, actx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(1320, actx.currentTime + 0.1);
-        g.gain.setValueAtTime(0.15, actx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.4);
-        o.connect(g); g.connect(actx.destination);
-        o.start(); o.stop(actx.currentTime + 0.4);
-      } catch(e) {}
-    }
-
-    // Hook chime into insertEmoji
-    const _origInsertEmoji = insertEmoji;
-    insertEmoji = function(em) {
-      _origInsertEmoji(em);
-      playChime();
-    };
-
-  </script>
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
 </body>
 </html>
